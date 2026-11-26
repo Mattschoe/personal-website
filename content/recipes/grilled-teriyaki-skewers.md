@@ -12,17 +12,10 @@ pairsWith:
   - summer-salad-2026
 ingredients:
   - heading: Marinade
-    items: 
-      - amount: 100 g
-        item: soya sauce
-      - amount: 20 g
-        item: dark soya sauce
+    items:
+      - teriyaki-sauce
       - amount: 1 tsp
         item: sesame oil
-      - amount: 60 g
-        item: brown sugar
-      - amount: 3 cloves
-        item: garlic
   - heading: Skewers
     items:
       - amount: 600 g
