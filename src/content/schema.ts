@@ -55,10 +55,13 @@ const base = {
 // A single ingredient. `amount` may arrive as a YAML number (e.g. `amount: 1`).
 const ingredient = z.strictObject({ amount: text, item: z.string().min(1) });
 
+// An ingredient line, or a bare recipe slug that unfolds into that recipe's ingredients (see parse.ts).
+const ingredientEntry = z.union([ingredient, z.string().min(1)]);
+
 // A headed group of ingredients (e.g. "Marinade", "Sauce").
 const ingredientGroup = z.strictObject({
   heading: z.string().min(1),
-  items: z.array(ingredient).min(1),
+  items: z.array(ingredientEntry).min(1),
 });
 
 export const recipeFrontmatter = z.strictObject({
@@ -78,8 +81,9 @@ export const recipeFrontmatter = z.strictObject({
   // Recipe while keeping a flattened `ingredients` for JSON-LD/feeds. The two
   // array variants are unambiguous: a flat item has `amount`/`item`, a group
   // has `heading`/`items`, and strict objects reject the other's keys.
+  // Either form may contain recipe slugs, which the parser unfolds in place.
   ingredients: z.union([
-    z.array(ingredient).min(1),
+    z.array(ingredientEntry).min(1),
     z.array(ingredientGroup).min(1),
   ]),
   steps: z.array(z.string().min(1)).min(1),
@@ -117,6 +121,7 @@ export type PostFrontmatter = z.infer<typeof postFrontmatter>;
 // `heading` is optional here because a flat list normalises to one unheaded
 // group. The raw front-matter union lives on `RecipeFrontmatter['ingredients']`.
 export type Ingredient = z.infer<typeof ingredient>;
+export type IngredientEntry = z.infer<typeof ingredientEntry>;
 export interface IngredientGroup {
   heading?: string;
   items: Ingredient[];

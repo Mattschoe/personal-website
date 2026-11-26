@@ -140,17 +140,46 @@ function parseAll(modules: Record<string, string>): Parsed[] {
 }
 
 export function parseRecipes(modules: Record<string, string>): Recipe[] {
-  const recipes = parseAll(modules)
-    .map(({ path, data, body }) => {
-      const result = recipeFrontmatter.safeParse(data);
-      if (!result.success) fail(path, result.error, data);
-      const fm = result.data;
-      const { flat, groups } = normalizeIngredients(fm.ingredients);
+  const parsed = parseAll(modules).map(({ path, data, body }) => {
+    const result = recipeFrontmatter.safeParse(data);
+    if (!result.success) fail(path, result.error, data);
+    return { fm: result.data, body, slug: result.data.slug ?? slugFromPath(path) };
+  });
+
+  // Unfold recipe slugs inside ingredient lists, recursively; `visiting` is the current chain, for cycle errors.
+  const bySlug = new Map(parsed.map((p) => [p.slug, p.fm.ingredients]));
+  const unfolded = new Map<string, ReturnType<typeof normalizeIngredients>>();
+  const visiting: string[] = [];
+  const unfold = (slug: string) => {
+    const done = unfolded.get(slug);
+    if (done) return done;
+    if (visiting.includes(slug)) {
+      const cycle = [...visiting.slice(visiting.indexOf(slug)), slug].join(' → ');
+      throw new Error(`Recipe ingredients reference each other in a cycle: ${cycle}.`);
+    }
+    visiting.push(slug);
+    const result = normalizeIngredients(bySlug.get(slug)!, (ref) => {
+      if (!bySlug.has(ref)) {
+        throw new Error(
+          `Recipe "${slug}" lists "${ref}" in its ingredients, but no recipe has that slug ` +
+            `(plain-text entries must be recipe slugs; ingredients need amount + item).`,
+        );
+      }
+      return unfold(ref).flat;
+    });
+    visiting.pop();
+    unfolded.set(slug, result);
+    return result;
+  };
+
+  const recipes = parsed
+    .map(({ fm, body, slug }) => {
+      const { flat, groups } = unfold(slug);
       return {
         ...fm,
         ingredients: flat,
         ingredientGroups: groups,
-        slug: fm.slug ?? slugFromPath(path),
+        slug,
         excerpt: fm.excerpt ?? excerptFromBody(body),
         body,
       } satisfies Recipe;

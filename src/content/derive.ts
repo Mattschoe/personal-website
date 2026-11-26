@@ -4,6 +4,7 @@
 
 import type {
   Ingredient,
+  IngredientEntry,
   IngredientGroup,
   RecipeFrontmatter,
 } from './schema';
@@ -13,19 +14,23 @@ const WORDS_PER_MINUTE = 200;
 /**
  * Normalise the recipe `ingredients` front-matter union into a flat list (for
  * JSON-LD/feeds) plus headed groups (for rendering). A flat list becomes a
- * single unheaded group; a grouped list is carried through. Detection keys off
- * the first entry: a group has `items`, a flat ingredient does not.
+ * single unheaded group; a grouped list is carried through. Recipe slugs are
+ * replaced in place by `unfold(slug)`, so sub-recipes read as plain ingredients.
  */
 export function normalizeIngredients(
   input: RecipeFrontmatter['ingredients'],
+  unfold: (slug: string) => Ingredient[],
 ): { flat: Ingredient[]; groups: IngredientGroup[] } {
-  const grouped = input.length > 0 && 'items' in input[0];
+  const expand = (entries: IngredientEntry[]) =>
+    entries.flatMap((e) => (typeof e === 'string' ? unfold(e) : [e]));
+  const first = input[0];
+  const grouped = typeof first === 'object' && 'items' in first;
   const groups: IngredientGroup[] = grouped
-    ? (input as IngredientGroup[]).map((g) => ({
+    ? (input as { heading: string; items: IngredientEntry[] }[]).map((g) => ({
         heading: g.heading,
-        items: g.items,
+        items: expand(g.items),
       }))
-    : [{ items: input as Ingredient[] }];
+    : [{ items: expand(input as IngredientEntry[]) }];
   return { flat: groups.flatMap((g) => g.items), groups };
 }
 

@@ -85,7 +85,7 @@ file, so typos can't slip through silently.
 | `time` | yes | e.g. `35 min` |
 | `yield` | yes | e.g. `Serves 4` |
 | `yieldLabel` | no | label shown before `yield`; defaults to `Makes`. Set `Serves` for dinners |
-| `ingredients` | yes | list of `{ amount, item }`, or a list of headed groups (see below) |
+| `ingredients` | yes | list of `{ amount, item }` and/or recipe slugs, or a list of headed groups (see below) |
 | `steps` | yes | list of strings (the method) |
 | `excerpt` | no | one-line summary; derived from the body if omitted |
 | `note` | no | a closing tip/callout |
@@ -135,6 +135,20 @@ ingredients:
     items:
       - amount: 600 g
         item: chicken thigh
+```
+
+To use another recipe as a component, write its **slug** as an entry. It unfolds into that
+recipe's full ingredient list in place (no link), so editing the sub-recipe updates every recipe
+that uses it on the next build. Slugs work in a flat list and inside groups, can sit beside normal
+items, and can nest. An unknown slug or a cycle fails the build:
+
+```yaml
+ingredients:
+  - heading: Marinade
+    items:
+      - teriyaki-sauce
+      - amount: 1 tsp
+        item: sesame oil
 ```
 
 ## Projects (`content/projects/`)

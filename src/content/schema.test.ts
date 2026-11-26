@@ -140,4 +140,25 @@ describe('content schemas', () => {
     });
     expect(mixed.success).toBe(false);
   });
+
+  it('accepts recipe slugs as ingredient entries, flat or grouped', () => {
+    const flat = recipeFrontmatter.safeParse({
+      ...validRecipe,
+      ingredients: ['teriyaki-sauce', { amount: '1', item: 'lime' }],
+    });
+    expect(flat.success).toBe(true);
+
+    const grouped = recipeFrontmatter.safeParse({
+      ...validRecipe,
+      ingredients: [{ heading: 'Marinade', items: ['teriyaki-sauce'] }],
+    });
+    expect(grouped.success).toBe(true);
+
+    // A slug beside a group still mixes the two forms.
+    const mixed = recipeFrontmatter.safeParse({
+      ...validRecipe,
+      ingredients: ['teriyaki-sauce', { heading: 'Sauce', items: ['teriyaki-sauce'] }],
+    });
+    expect(mixed.success).toBe(false);
+  });
 });

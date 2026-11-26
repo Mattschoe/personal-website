@@ -100,6 +100,81 @@ Body.
     ]);
   });
 
+  describe('recipe references in ingredients', () => {
+    const recipe = (ingredients: string) => `---
+title: R
+date: 2025-01-01
+categories:
+  - Sauces
+time: 5 min
+yield: 1 jar
+ingredients:
+${ingredients}
+steps:
+  - Mix.
+---
+
+Body.
+`;
+    const sauce = recipe(`  - amount: 100 g
+    item: soy
+  - amount: 60 g
+    item: sugar`);
+    const soy = { amount: '100 g', item: 'soy' };
+    const sugar = { amount: '60 g', item: 'sugar' };
+    const oil = { amount: '1 tsp', item: 'sesame oil' };
+    const bySlug = (rs: ReturnType<typeof parseRecipes>, slug: string) =>
+      rs.find((r) => r.slug === slug)!;
+
+    it('unfolds a slug inside a headed group, mixed with plain items', () => {
+      const skewers = recipe(`  - heading: Marinade
+    items:
+      - sauce
+      - amount: 1 tsp
+        item: sesame oil
+  - heading: Skewers
+    items:
+      - amount: 600 g
+        item: chicken`);
+      const rs = parseRecipes({ '/r/sauce.md': sauce, '/r/skewers.md': skewers });
+      const chicken = { amount: '600 g', item: 'chicken' };
+      expect(bySlug(rs, 'skewers').ingredientGroups).toEqual([
+        { heading: 'Marinade', items: [soy, sugar, oil] },
+        { heading: 'Skewers', items: [chicken] },
+      ]);
+      expect(bySlug(rs, 'skewers').ingredients).toEqual([soy, sugar, oil, chicken]);
+    });
+
+    it('unfolds a slug in a flat list, and nested references through grouped recipes', () => {
+      const glaze = recipe(`  - heading: Base
+    items:
+      - sauce
+  - heading: Finish
+    items:
+      - amount: 1 tsp
+        item: sesame oil`);
+      const bowl = recipe(`  - glaze
+  - amount: 1
+    item: egg`);
+      const rs = parseRecipes({ '/r/sauce.md': sauce, '/r/glaze.md': glaze, '/r/bowl.md': bowl });
+      expect(bySlug(rs, 'bowl').ingredientGroups).toEqual([
+        { items: [soy, sugar, oil, { amount: '1', item: 'egg' }] },
+      ]);
+    });
+
+    it('fails on an unknown slug, naming the recipe and the entry', () => {
+      const bad = recipe(`  - salt`);
+      expect(() => parseRecipes({ '/r/bad.md': bad })).toThrow(/"bad" lists "salt"/);
+    });
+
+    it('fails on a reference cycle, including a recipe referencing itself', () => {
+      const a = recipe(`  - b`);
+      const b = recipe(`  - a`);
+      expect(() => parseRecipes({ '/r/a.md': a, '/r/b.md': b })).toThrow(/cycle: a → b → a/);
+      expect(() => parseRecipes({ '/r/a.md': recipe(`  - a`) })).toThrow(/cycle: a → a/);
+    });
+  });
+
   it('throws naming the file on invalid front-matter', () => {
     const bad = recipeMd.replace('categories:\n  - Grilling\n', '');
     expect(() => parseRecipes({ '/content/recipes/broken.md': bad })).toThrow(
