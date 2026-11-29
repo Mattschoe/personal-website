@@ -28,7 +28,7 @@ ingredients:
     item: black pepper
 steps:
   - Whisk the sauce together
-  - Simmer the sauce on a pan until it has reached the thickness you like. Expect to reduce to about half.
+  - Simmer the sauce in a pan until it has reached the thickness you like. Expect it to reduce to about half.
 caption: A delicious and simple teriyaki sauce.
 excerpt: A delicious and simple teriyaki sauce.
 ---

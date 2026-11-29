@@ -18,11 +18,11 @@ path. To add one:
 
 1. Drop the raw photo (`.jpg/.jpeg/.png`) into `public/images/<stream>/` (e.g. `public/images/recipes/`).
 2. Run **`npm run images`** — it writes an optimized sibling `.webp` (resized to max **1600px** wide,
-   WebP **quality 80**) next to it. Re-running only converts new photos; existing `.webp` are never
+   WebP **quality 80**) next to it. Re-running only converts new photos; existing `.webp` files are never
    touched. To regenerate one, delete its `.webp` and re-run.
 3. Set `hero:` (or an inline `![...](...)`) to the **`.webp`** path — no code change needed.
 
-Only the optimized `.webp` is committed: the raw `.jpg/.jpeg/.png` under `public/images/` are
+Only the optimized `.webp` is committed: the raw `.jpg/.jpeg/.png` files under `public/images/` are
 **gitignored**, so the repo stays lean. (CI guards this — `content-images.test.ts` fails the build if
 a referenced `.webp` is missing.)
 
@@ -32,7 +32,7 @@ heroAlt: A platter of blistered sweetcorn with herbs and lime   # optional
 ```
 
 - **`hero`** is the image; when omitted the page shows a tasteful toned placeholder, so it's always
-  safe to leave off until you have a photo.
+  safe to leave it off until you have a photo.
 - **`heroAlt`** is the alt text; if omitted it falls back to the item's `title`. Use `''`-style intent
   only for purely decorative imagery (the portraits on Home use empty alt).
 - Use the labelled aspect ratios from the design (portrait square/3:4, recipe 4:3/square, project
